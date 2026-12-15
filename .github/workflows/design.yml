@@ -1,0 +1,47 @@
+# Design checks: rebuilds every printed part and the side plates from Source/, then fails if
+# parts overlap in the assembly, a part label has issues, or any screw joint does not fit
+# (the fastener check against Source/assembly/fasteners.py). Runs when anything under Source/ changes.
+name: Design checks
+
+on:
+  push:
+    paths: ["Source/**", ".github/workflows/design.yml"]
+  pull_request:
+    paths: ["Source/**", ".github/workflows/design.yml"]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: Source/requirements.txt
+      - name: Install CAD packages
+        # STEP export (cadquery-ocp) and renders (playwright) are not needed for these checks
+        run: |
+          grep -vE "cadquery|playwright" Source/requirements.txt > req-ci.txt
+          pip install -r req-ci.txt
+      - name: Build parts and side plates (interference, labels, fasteners)
+        shell: bash   # -o pipefail, so a failed build still fails the step through tee
+        run: python3 Source/build.py parts plates 2>&1 | tee build.log
+      - name: Fail on overlapping parts or label issues
+        run: |
+          if grep -q '!!' build.log; then
+            grep '!!' build.log
+            exit 1
+          fi
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-check-logs
+          path: |
+            build.log
+            Source/build/logs/
+            Source/build/fastener_report.json
+          if-no-files-found: ignore
