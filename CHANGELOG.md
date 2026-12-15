@@ -2,6 +2,9 @@
 
 Changes to the TinkerSub KB-1 files. Part numbers are the three digits debossed on each printed part.
 
+## 2026-12-15
+- **Automatic checks on GitHub** (`.github/workflows/`). `Firmware tests` runs `test_core.cpp` and `test/integration.py` whenever `Firmware/` changes. `Design checks` runs `build.py parts plates` whenever `Source/` changes and fails if parts overlap, a label has issues or any screw doesn't fit (the fastener check). Each result shows as a green tick or red cross on the commit or pull request; a failed design check keeps its logs as a download on the run page.
+
 ## 2026-11-03
 - **Topside is a Raspberry Pi 4.** The README, `Firmware/README.md`, the bridge setup and the guide's first power-up step now name a Raspberry Pi 4 topside instead of a laptop. New `Firmware/topside/SETUP.md`: image, static IP on the tether (192.168.2.1), the topside program in a virtual environment, controller pairing and video. The bug report form's example setup updated. The guide PDF picks up the change on its next build.
 

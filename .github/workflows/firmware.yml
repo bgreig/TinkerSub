@@ -1,0 +1,28 @@
+# Firmware tests: the Pico core logic (C++) and the Pico <-> Pi bridge <-> topside link (Python).
+# Runs when anything under Firmware/ changes.
+name: Firmware tests
+
+on:
+  push:
+    paths: ["Firmware/**", ".github/workflows/firmware.yml"]
+  pull_request:
+    paths: ["Firmware/**", ".github/workflows/firmware.yml"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Pico core logic (test_core.cpp)
+        working-directory: Firmware/test
+        run: g++ -std=c++17 -I../pico_rov test_core.cpp -o t && ./t
+      - name: Bridge and topside link (integration.py)
+        working-directory: Firmware
+        run: |
+          pip install pyserial
+          python3 test/integration.py
